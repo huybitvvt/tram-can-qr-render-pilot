@@ -62,6 +62,14 @@ test('failed OCR leaves the photo frozen for inspection and allows a retake',asy
  ctx.api=async()=>({weight_found:true,weight:13.04,snapshot_ttl_ms:600000});await ctx.localTakeSnapshot();
  assert.equal(ctx.localGetCapture(session).result.weight,13.04);
 });
+test('manual snapshot rejects negative weights instead of allowing Space capture',async()=>{
+ const {ctx,session,messages}=harness();
+ ctx.api=async()=>({weight_found:true,weight:-6.3,negative_weight:true,stable:false,manual_capture:true,live_token:'neg-snap',snapshot_ttl_ms:600000});
+ await ctx.localTakeSnapshot();
+ assert.ok(messages.some(m=>/ZERO\/TARE/.test(m)));
+ assert.throws(()=>ctx.localGetCapture(session),/ZERO\/TARE/);
+});
+
 test('late live success or failure cannot replace a manual snapshot',async()=>{
  for(const failure of [false,true]){
   const {ctx,session}=harness();load(ctx,'localTick');let finish;

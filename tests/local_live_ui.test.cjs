@@ -34,6 +34,12 @@ for(const kind of ['stale','camera','roi','decimal','stopped','paused','unstable
  assert.throws(()=>ctx.localGetCapture(session),/ổn định/);
 });
 
+test('Space refuses negative scale readings with ZERO/TARE guidance',()=>{
+ const {ctx,session}=harness();
+ session.localLive.result={stable:true,weight:-6.3,negative_weight:true,live_token:'neg-token'};
+ assert.throws(()=>ctx.localGetCapture(session),/ZERO\/TARE/);
+});
+
 test('capture lease carries the exact station camera round and frame token',async()=>{
  const {ctx,session}=harness();let request;
  ctx.api=async(path,options)=>{request={path,payload:JSON.parse(options.body)}};

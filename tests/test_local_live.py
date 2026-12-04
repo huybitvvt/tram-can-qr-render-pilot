@@ -319,3 +319,47 @@ def test_manual_snapshot_is_durable_only_after_space_and_retries_without_ocr(tmp
         assert store.get_photo_draft(payload['capture_id']).reread_weight == 6.33
         assert len(reader.calls) == 1
     finally: service.close();store.close()
+
+
+def test_negative_live_weight_never_stabilizes_and_revokes_previous_stability():
+    live, reader, frame, clock = setup_reader()
+    old = stable_frame(live, frame, clock)
+    reader.value = Decimal('-6.30')
+    for seq in range(4, 9):
+        clock[0] += .4
+        result = preview(live, frame, seq)
+        assert result['weight_found'] is True
+        assert result['weight'] == -6.3
+        assert result['negative_weight'] is True
+        assert result['stable'] is False
+        assert result['stable_frames'] == 0
+    with pytest.raises(ValueError):
+        claim(live, old['live_token'])
+    with pytest.raises(ValueError, match='ZERO/TARE'):
+        claim(live, result['live_token'])
+
+
+def test_negative_weight_snapshot_or_live_cannot_write_orphan_photo_drafts(tmp_path):
+    store = MeasurementStore(tmp_path/'negative.db', tmp_path/'captures')
+    service = StationUIService(store, None, None, None, weight_engine='rapidocr')
+    live, reader, frame, clock = setup_reader()
+    service.local_live = live
+    reader.value = Decimal('-6.30')
+    try:
+        snap = snapshot(live, frame)
+        assert snap['negative_weight'] is True and snap['stable'] is False
+        payload = dict(station_id='station-01', camera_id='camera-01', source='source-1',
+            event_id=str(uuid.uuid4()), capture_id=str(uuid.uuid4()), kind='product', round=0,
+            live_token=snap['live_token'], unit='kg', machine='TEST-MACHINE')
+        with pytest.raises(ValueError, match='ZERO/TARE'):
+            service.capture_local_weight(frame, payload)
+        assert store.connection.execute('SELECT COUNT(*) FROM photo_drafts').fetchone()[0] == 0
+
+        damaged_payload = dict(station_id='station-01', camera_id='camera-01', source='source-1',
+            event_id=str(uuid.uuid4()), damaged_kind='NKM', live_token=snap['live_token'],
+            unit='kg', machine='TEST-MACHINE')
+        with pytest.raises(ValueError, match='ZERO/TARE'):
+            service.capture_damaged(frame, damaged_payload)
+        assert store.connection.execute('SELECT COUNT(*) FROM measurements').fetchone()[0] == 0
+    finally:
+        service.close();store.close()

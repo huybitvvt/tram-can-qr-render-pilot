@@ -1,11 +1,12 @@
-# Trạm Cân QR — rc94 xử lý 7 đọc thành 2 và 7 đọc thành 1
+# Trạm Cân QR — rc95 chặn số cân âm & tự phục hồi ô chụp lỗi
 
-rc94 nâng cấp bộ phân loại chữ số LED nhẹ lên `led-glyph-v2`, chạy offline trên
-CPU cùng PP-OCRv6 Small. Khi OCR đọc nhầm chữ số 7 (có dấu chấm thập phân dính
-halo đỏ) thành 2 hoặc thành 1 ở vị trí đầu (`7.xx`) hoặc hàng đơn vị sát dấu chấm
-(`17.xx`), ứng dụng kiểm tra song song hình học 7 đoạn (nét ngang trên, trống
-dưới-trái, trống giữa-trái, có chân dưới-phải), đủ ô chữ số và đồng thuận nhiều
-ngưỡng của model LED trước khi nhận kết quả. Ảnh còn mơ hồ bị từ chối an toàn.
+rc95 giữ nguyên bộ hậu kiểm chữ số LED `led-glyph-v2` của rc94 (xử lý `7 → 2` và
+`7 → 1` chạy offline trên CPU cùng PP-OCRv6 Small), đồng thời bổ sung:
+- Khi đầu cân hiển thị số âm (ví dụ `-6.30 kg` do lệch điểm 0 / bấm nhầm TARE),
+  ứng dụng cảnh báo đỏ **`CÂN ĐANG ÂM · bấm ZERO/TARE trên đầu cân về 0.00`** và
+  không cho đánh dấu `ỔN ĐỊNH` hay nhấn `Space` chụp số âm.
+- Nếu thao tác chụp bị từ chối do lỗi dữ liệu (HTTP 4xx), ô cân tự được dọn sạch
+  để nhấn `Space` chụp lại ngay thay vì kẹt ở trạng thái `Đã chụp · -- kg`.
 Luôn đối chiếu số cân thật trước khi lưu.
 
 Mở camera là ứng dụng tự đọc **live liên tục**. Khi hiện **ỔN ĐỊNH**, nhấn
@@ -14,7 +15,7 @@ Mở camera là ứng dụng tự đọc **live liên tục**. Khi hiện **ỔN
 
 Đóng ứng dụng, bấm **Cập nhật Trạm Cân QR** hoặc tải bộ cài từ GitHub Release
 và cài đè. Mở lại ứng dụng và nhấn **Ctrl+F5** trên trang đang mở. Phiên bản
-phải là **0.2.0-rc94**; dữ liệu, ảnh, cấu hình và mã trạm được giữ nguyên.
+phải là **0.2.0-rc95**; dữ liệu, ảnh, cấu hình và mã trạm được giữ nguyên.
 Nếu nhận sai hoặc không ra số, bấm **Xuất ảnh + OCR** rồi gửi tệp JSON cho
 người hỗ trợ. Tệp chứa đúng ảnh camera và kết quả, không tự ghi phiếu cân.
 

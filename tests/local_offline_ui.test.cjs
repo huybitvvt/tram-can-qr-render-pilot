@@ -48,6 +48,30 @@ test('timeout retains the exact image and event ID for retry even when the live 
  await ctx.localCaptureSlot(session,{...capture,image:'new-frame',result:{live_token:'different',weight:9}},'product',0,context);
  assert.deepEqual(calls[1].body,first);assert.equal(round.productImage,'exact-frame');
 });
+test('permanent 4xx capture rejection clears the failed slot so Space can take a fresh reading',async()=>{
+ const {ctx,session,round,calls,messages,capture,context}=harness();
+ const api=ctx.api;
+ ctx.api=async(path,options)=>{calls.push({path,body:JSON.parse(options.body)});const err=Error('Số cân đang âm');err.status=422;throw err};
+ await ctx.localCaptureSlot(session,capture,'product',0,context);
+ assert.equal(round.productImage,'');assert.equal(round.productWeight,'');
+ assert.equal(round.localCaptures.product,undefined);
+ assert.ok(messages.some(m=>/Ô đã được dọn/.test(m)));
+ ctx.api=api;
+ await ctx.localCaptureSlot(session,{...capture,image:'fresh-positive-frame',result:{live_token:'fresh-token',weight:6.86}},'product',0,context);
+ assert.equal(calls[1].body.live_token,'fresh-token');
+ assert.equal(round.productImage,'fresh-positive-frame');
+ assert.equal(round.productWeight,'6.86');
+});
+test('HTTP 500 server failure still retains the exact frame and event ID for retry',async()=>{
+ const {ctx,session,round,calls,capture,context}=harness();
+ const api=ctx.api;
+ ctx.api=async(path,options)=>{calls.push({path,body:JSON.parse(options.body)});const err=Error('disk error');err.status=500;throw err};
+ await ctx.localCaptureSlot(session,capture,'product',0,context);
+ assert.equal(round.productImage,'exact-frame');
+ const first=calls[0].body;ctx.api=api;
+ await ctx.localCaptureSlot(session,{...capture,image:'new-frame',result:{live_token:'different',weight:9}},'product',0,context);
+ assert.deepEqual(calls[1].body,first);
+});
 test('a mismatched local receipt never populates the weight or advances the selected slot',async()=>{
  const {ctx,session,round,capture,context}=harness();
  ctx.api=async()=>({local_saved:true,event_id:'another-roll'});

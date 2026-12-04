@@ -6,6 +6,7 @@ enters the existing durable photo/measurement workflow.
 from collections import deque
 from dataclasses import dataclass
 import hashlib
+import math
 import os
 from pathlib import Path
 import threading
@@ -86,6 +87,7 @@ class LocalLiveReader:
                                                regions[0][2]/w, regions[0][3]/h)) if regions else None)
         return {'ok': True, 'weight_found': reading.value is not None,
                 'weight': float(reading.value) if reading.value is not None else None,
+                'negative_weight': bool(reading.value is not None and reading.value < 0),
                 'unit': 'kg', 'weight_raw': f'PP-OCRv6 small; {reading.reason}; {raw}',
                 'confidence': max((o.confidence for o in reading.observations), default=0),
                 'recognition_source': 'rapidocr-local', 'recognition_provider': 'rapidocr',
@@ -117,11 +119,12 @@ class LocalLiveReader:
             if self.states.get(station) is not state or state['sequence'] != sequence:
                 raise ValueError('Camera hoặc vùng LED đã thay đổi; bỏ kết quả cũ')
             value = result['weight']
+            negative = value is not None and (not math.isfinite(value) or value < 0)
             history = state['history']
-            if value is None or (history and (history[-1][0] != value or now-history[-1][1] > 2.5)):
+            if value is None or negative or (history and (history[-1][0] != value or now-history[-1][1] > 2.5)):
                 history.clear()
                 state['since'], state['count'] = None, 0
-            if value is not None:
+            if value is not None and not negative:
                 if state['since'] is None:
                     state['since'] = now
                 state['count'] += 1
@@ -182,8 +185,14 @@ class LocalLiveReader:
                     raise ValueError('Ảnh đã giữ quá 10 phút; hãy chụp lại')
                 if not item.result['weight_found']:
                     raise ValueError('Ảnh chưa đọc được số cân; hãy chụp lại hoặc chỉnh vùng LED')
+                weight = item.result.get('weight')
+                if weight is None or not math.isfinite(weight) or weight < 0:
+                    raise ValueError('Số cân đang âm hoặc không hợp lệ; hãy bấm ZERO/TARE trên đầu cân về 0.00 trước khi chụp')
                 item.lease, item.claimed_at = lease, now
                 return dict(item.result)
+            weight = item.result.get('weight')
+            if weight is None or not math.isfinite(weight) or weight < 0:
+                raise ValueError('Số cân đang âm hoặc không hợp lệ; hãy bấm ZERO/TARE trên đầu cân về 0.00 trước khi chụp')
             state = self.states.get(station)
             if (not item.stable or now-item.created > 2.5 or not state or not state['stable'] or item.settings != state['settings']
                     or not state['history'] or state['history'][-1][0] != item.result['weight']):

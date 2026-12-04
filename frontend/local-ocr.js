@@ -5,7 +5,7 @@ function localEnabled(){return Boolean(appStatus&&appStatus.weight_engine==='rap
 function localKey(session){return [session.stationId,session.cameraId,session.streamGeneration,session.deviceId,session._nativeSource||'',JSON.stringify(session.ledRoi||null),localOcrState.fixedTwo,session.unit||'kg'].join('|')}
 function localSource(session){return session._localSource|| (session._localSource=crypto.randomUUID())}
 function localInvalidate(session){if(!session)return;const held=session._localSnapshot;session._localSnapshot=null;if(held&&session.stream)showVideo(session);session.localLive=null;session._localSource=crypto.randomUUID();session._localKey='';session._localVideoTime=-1;session._localFrameAt=0;localRender(session)}
-function localGetCapture(session){const live=session.localLive,now=performance.now();if(live?.manualCapture){if(live!==session._localSnapshot||live.key!==localKey(session)||!live.result.weight_found||live.used||now-live.startedAt>live.result.snapshot_ttl_ms||session.unit!=='kg')throw new Error('Ảnh giữ chưa có số, đã dùng, đã hết hạn hoặc cấu hình đã đổi. Hãy chụp lại và kiểm tra số cân.');return live}if(!live||live.key!==localKey(session)||!live.result.stable||now-live.startedAt>2300||!session.stream||session.video.readyState<2||session.video.paused||session.unit!=='kg'||(session._nativeSource&&now-session._nativeLastFrame>1500))throw new Error('Chờ số cân ổn định mới rồi nhấn Space. Kiểm tra camera/vùng LED và chọn kg.');return live}
+function localGetCapture(session){const live=session.localLive,now=performance.now();if(live&&live.key===localKey(session)&&live.result&&(live.result.negative_weight||(live.result.weight!=null&&Number(live.result.weight)<0)))throw new Error('Số cân đang âm ('+Number(live.result.weight).toFixed(2)+' kg). Hãy bấm ZERO/TARE trên đầu cân về 0.00 rồi chụp lại.');if(live?.manualCapture){if(live!==session._localSnapshot||live.key!==localKey(session)||!live.result.weight_found||live.used||now-live.startedAt>live.result.snapshot_ttl_ms||session.unit!=='kg')throw new Error('Ảnh giữ chưa có số, đã dùng, đã hết hạn hoặc cấu hình đã đổi. Hãy chụp lại và kiểm tra số cân.');return live}if(!live||live.key!==localKey(session)||!live.result.stable||now-live.startedAt>2300||!session.stream||session.video.readyState<2||session.video.paused||session.unit!=='kg'||(session._nativeSource&&now-session._nativeLastFrame>1500))throw new Error('Chờ số cân ổn định mới rồi nhấn Space. Kiểm tra camera/vùng LED và chọn kg.');return live}
 async function localTakeSnapshot(){
  const session=current();
  if(!localEnabled()||!session||panelMode||blocksCameraChange(session)||session._analyzeLock||session._saveAllLock||session._localSnapshot?.pending)return;
@@ -25,7 +25,7 @@ async function localTakeSnapshot(){
   const result=await api('/api/local/snapshot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image,station_id:session.stationId,camera_id:session.cameraId,source:snapshot.source,roi:snapshot.roi,fixed_two:snapshot.fixedTwo})});
   if(session._localSnapshot!==snapshot||snapshot.key!==localKey(session))return;
   snapshot.result=result;session.localLive=snapshot;
-  if(session===current())status(captureStatus,result.weight_found?'ĐÃ GIỮ ẢNH · Kiểm tra số cân trên ảnh, rồi nhấn Space hoặc Chụp cân lõi/SP để lấy vào ô đang chọn.':'ĐÃ GIỮ ẢNH · Chưa đọc được số. Chỉnh vùng số cân hoặc bấm Chụp lại.','warn');
+  if(session===current()){const neg=Boolean(result.negative_weight||(result.weight_found&&Number(result.weight)<0));status(captureStatus,neg?'ĐÃ GIỮ ẢNH · Số cân đang âm ('+Number(result.weight).toFixed(2)+' kg). Bấm ZERO/TARE trên đầu cân về 0.00 rồi bấm Chụp lại.':result.weight_found?'ĐÃ GIỮ ẢNH · Kiểm tra số cân trên ảnh, rồi nhấn Space hoặc Chụp cân lõi/SP để lấy vào ô đang chọn.':'ĐÃ GIỮ ẢNH · Chưa đọc được số. Chỉnh vùng số cân hoặc bấm Chụp lại.',neg?'bad':'warn')}
  }catch(error){if(session._localSnapshot===snapshot){snapshot.error=error.message;if(session===current())status(captureStatus,'Ảnh đã giữ nhưng chưa đọc được: '+error.message+'. Bấm Chụp lại.','bad')}}
  finally{snapshot.pending=false;localRender(session)}
 }
@@ -76,7 +76,18 @@ async function localCaptureSlot(session,capture,kind,index,context){
    status(captureStatus,'ĐÃ LƯU LOCAL · '+weighSlotLabel(kind,index)+' · '+Number(data.weight).toFixed(2)+' kg. '+(next?'Sẵn sàng lấy ô tiếp theo. ':'')+'Chưa lưu phiếu; Supabase đồng bộ sau.'+(!data.quality_pass?' Ảnh chưa đạt chất lượng; kiểm tra lại ảnh trước khi lưu phiếu.':''),'ok');
   }
   void localDecodeCapturedQr(session,round,kind,index,job);
- }catch(error){if(session===current())status(captureStatus,'CHƯA XÁC NHẬN LƯU LOCAL: '+error.message+' Nhấn Space để thử lại đúng ảnh và ID; dùng Bỏ nếu muốn lấy ảnh mới.','bad')}
+ }catch(error){
+  const permanent=Boolean(error&&Number(error.status)>=400&&Number(error.status)<500);
+  if(permanent&&!job.saved&&retries[kind]===job&&session.rounds[index]===round&&!round.saved){
+   delete retries[kind];
+   if(round[prefix+'Image']===job.image)round[prefix+'Image']='';
+   round[prefix+'Analysis']=null;
+   if(product){round.productWeight='';round.productAnalyzedWeight=null;round.productAnalyzedRaw=''}
+   else{round.weight='';round.analyzedWeight=null;round.analyzedRaw=''}
+   syncSessionAliases(session);refreshCompletionState(session);
+   if(session===current()){renderEvidence(session);status(captureStatus,'CHƯA LƯU Ô CÂN: '+error.message+' Ô đã được dọn; hãy kiểm tra cân rồi nhấn Space chụp lại.','bad')}
+  }else if(session===current()){status(captureStatus,'CHƯA XÁC NHẬN LƯU LOCAL: '+error.message+' Nhấn Space để thử lại đúng ảnh và ID; dùng Bỏ nếu muốn lấy ảnh mới.','bad')}
+ }
  finally{session._analyzeLock=false;renderControls()}
 }
 async function localDecodeCapturedQr(session,round,kind,index,job){
@@ -110,9 +121,11 @@ function localRender(session=current()){
  $('localSnapshot').setAttribute('aria-busy',String(Boolean(held?.pending)));
  $('localResumeLive').hidden=!held;$('localResumeLive').disabled=Boolean(busy);
  $('localDiagnostic').disabled=Boolean(!live?.image||!live.result||live.key!==localKey(session));
+ const negative=Boolean(fresh&&live.result&&(live.result.negative_weight||(live.result.weight_found&&Number(live.result.weight)<0)));
  $('localWeight').textContent=fresh&&live.result.weight_found?Number(live.result.weight).toFixed(2)+' kg':'— kg';
- $('localWeightStatus').textContent=held?(held.pending?'ĐÃ GIỮ ẢNH · đang đọc số…':held.error?'ĐÃ GIỮ ẢNH · đọc lỗi, hãy chụp lại':held.used?'Ảnh này đã lấy số · Chụp lại cho ô tiếp theo hoặc Tiếp tục live':performance.now()-held.startedAt>(held.result?.snapshot_ttl_ms||0)?'Ảnh đã hết hạn 10 phút · hãy chụp lại':held.result?.weight_found?'ĐÃ GIỮ ẢNH · kiểm tra ảnh rồi Space lấy số thủ công':'ĐÃ GIỮ ẢNH · chưa đọc đủ số, chỉnh vùng hoặc chụp lại'):fresh&&live.stillImage?'Kết quả ảnh thử · chưa ghi phiếu':!session.stream?'Mở camera để đọc liên tục':!fresh?'Đang chờ kết quả mới…':live.result.stable?'ỔN ĐỊNH · Space lấy số vào ô đang chọn':live.result.weight_found?'Đang kiểm tra ổn định…':'Chưa đọc đủ số · chỉnh vùng/góc camera';
- $('localWeightStatus').style.color=fresh&&live.result.stable?'#166534':'#92400e';
+ $('localWeight').style.color=negative?'#b91c1c':'#0f172a';
+ $('localWeightStatus').textContent=held?(held.pending?'ĐÃ GIỮ ẢNH · đang đọc số…':held.error?'ĐÃ GIỮ ẢNH · đọc lỗi, hãy chụp lại':held.used?'Ảnh này đã lấy số · Chụp lại cho ô tiếp theo hoặc Tiếp tục live':performance.now()-held.startedAt>(held.result?.snapshot_ttl_ms||0)?'Ảnh đã hết hạn 10 phút · hãy chụp lại':negative?'ĐÃ GIỮ ẢNH · CÂN ĐANG ÂM ('+Number(live.result.weight).toFixed(2)+' kg) · bấm ZERO/TARE trên đầu cân về 0.00 rồi chụp lại':held.result?.weight_found?'ĐÃ GIỮ ẢNH · kiểm tra ảnh rồi Space lấy số thủ công':'ĐÃ GIỮ ẢNH · chưa đọc đủ số, chỉnh vùng hoặc chụp lại'):negative?'CÂN ĐANG ÂM ('+Number(live.result.weight).toFixed(2)+' kg) · bấm ZERO/TARE trên đầu cân về 0.00':fresh&&live.stillImage?'Kết quả ảnh thử · chưa ghi phiếu':!session.stream?'Mở camera để đọc liên tục':!fresh?'Đang chờ kết quả mới…':live.result.stable?'ỔN ĐỊNH · Space lấy số vào ô đang chọn':live.result.weight_found?'Đang kiểm tra ổn định…':'Chưa đọc đủ số · chỉnh vùng/góc camera';
+ $('localWeightStatus').style.color=negative?'#b91c1c':fresh&&live.result.stable?'#166534':'#92400e';
  $('localRegionLabel').textContent=session.ledRoi?'Vùng LED: chọn bằng tay':'Vùng LED: tự tìm màu đỏ';
  localRenderBox(session,fresh?live:null);
  const crop=$('localCrop');if(fresh&&crop._live===live)return;crop._live=live;crop.replaceChildren();
