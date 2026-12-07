@@ -247,9 +247,8 @@ def main():
             with sqlite3.connect(root/'data'/'measurements.db') as db:
                 assert db.execute('SELECT weight FROM measurements WHERE event_id=?',(saved_event,)).fetchone()==(.5,)
                 assert db.execute('SELECT product_weight FROM measurements WHERE event_id=?',(saved_event,)).fetchone()==(args.expect,)
-            expected_order, expected_product = ('TEST-LOCAL', 'OFFLINE') if args.next_image else ('', '')
-            assert page.locator('#sourceOrder').input_value() == expected_order
-            assert page.locator('#sourceProductCode').input_value() == expected_product
+            assert page.locator('#sourceOrder').input_value() == 'TEST-LOCAL'
+            assert page.locator('#sourceProductCode').input_value() == 'OFFLINE'
             # Background production-order requests may already be in flight;
             # capture/save must never issue a remote measurement lookup.
             assert not [path for path in remote_calls[cloud_before_save:] if 'can_tu_dong' in path], remote_calls

@@ -1,12 +1,18 @@
-# Trạm Cân QR — OCR local rc97
+# Trạm Cân QR — OCR local rc98
+
+Bản Windows **0.2.0-rc98** cố định **Lệnh sản xuất** và **Mã SP (mặt hàng)** ở
+dòng **Thông tin chung** phía trên: sau khi nhấn **Enter** / lưu phiếu cân, bấm
+**Đẩy kho**, **Đẩy Supabase**, **Làm mới**, chuyển tab hay tải lại trang (`F5`),
+hai ô này luôn được giữ nguyên (chỉ làm mới khi người dùng tự tay đổi **Ngày**,
+**Ca** hoặc **Máy** ở dòng trên). Đồng thời chặn phím `Enter`/`Space` lọt xuống
+form cân khi các hộp thoại như **Đẩy kho** đang mở.
 
 Bản Windows **0.2.0-rc97** ghim khối **Thông tin chung** dưới thanh đầu trang
 khi cuộn Phiếu cân. **Lệnh sản xuất** và **Mã SP** giữ nguyên khi thao tác ở các
 ô cân bên dưới.
 
 Bản Windows **0.2.0-rc96** yêu cầu nhập hoặc chọn **Lệnh sản xuất** và **Mã SP**
-trước khi cân và lưu phiếu. Hai ô dùng chữ lớn, đậm và sẽ trống sau khi lưu
-xong phiếu để nhập cho phiếu tiếp theo.
+trước khi cân và lưu phiếu với ô chữ lớn, đậm.
 
 Bản Windows **0.2.0-rc95** giữ nguyên bộ hậu kiểm LED `led-glyph-v2` của rc94
 (xử lý `7 → 2` và `7 → 1`) và bổ sung cơ chế **chặn số cân âm (`< 0`) ngay tại
@@ -19,6 +25,7 @@ Vẫn cần đối chiếu cân thật khi đưa vào xưởng. Không gọi Gem
 - [Tải bộ cài từ kênh cập nhật GitHub](https://github.com/huybitvvt/tram-can-qr-render-pilot/releases/latest/download/TramCanQR-Setup.exe)
 - [Tải file cập nhật CAP-NHAT-BAN-MOI.cmd](https://github.com/huybitvvt/tram-can-qr-render-pilot/releases/latest/download/CAP-NHAT-BAN-MOI.cmd)
 - [Hướng dẫn máy khách](packaging/HUONG-DAN-KHACH-HANG.md)
+- [Ghi chú rc98](docs/release-notes-0.2.0-rc98.md)
 - [Ghi chú rc97](docs/release-notes-0.2.0-rc97.md)
 - [Ghi chú rc95 và giới hạn kiểm chứng](docs/release-notes-0.2.0-rc95.md)
 

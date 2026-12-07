@@ -156,7 +156,7 @@ test('a single LSX or product suggestion leaves the required input blank',()=>{
   assert.equal(nodes.sourceProductCode.value,'SP-TAY');
 });
 
-test('opening a new page keeps the saved shift and machine and asks for fresh weighing codes',()=>{
+test('opening a new page keeps the saved shift, machine, LSX and product code',()=>{
   const {ctx,storage}=setup();
   ctx.DEFAULT_BI_WEIGHT=0.16;
   storage.set('rollQrScale.sourceContext.v1',JSON.stringify({date:'2026-09-23',shift:'12C1',machine:'Máy 1',order:'LSX-CŨ',productCode:'SP-CŨ',bi:0.16}));
@@ -164,8 +164,8 @@ test('opening a new page keeps the saved shift and machine and asks for fresh we
   const source=ctx.loadSourceContext();
   assert.equal(source.shift,'12C1');
   assert.equal(source.machine,'Máy 1');
-  assert.equal(source.order,'');
-  assert.equal(source.productCode,'');
+  assert.equal(source.order,'LSX-CŨ');
+  assert.equal(source.productCode,'SP-CŨ');
 });
 
 test('persisting source data from a weighing action keeps the inputs as displayed',()=>{
@@ -181,14 +181,15 @@ test('persisting source data from a weighing action keeps the inputs as displaye
   assert.equal(saved.productCode,'SP 01');
 });
 
-test('weighing requires both fields and the next completed-form reset clears them',()=>{
+test('weighing requires both fields when blank, and completing a form keeps LSX and product code pinned',()=>{
   const {ctx,nodes,stations,storage}=setup();
   const focused=[];
   nodes.sourceOrder.focus=()=>focused.push('order');
   nodes.sourceProductCode={value:'',focus:()=>focused.push('product')};
   ctx.status=()=>{};
   ctx.captureStatus={};
-  ctx.setSourceProductCodeOptions=()=>{};
+  let productOptionsCleared=false;
+  ctx.setSourceProductCodeOptions=()=>{productOptionsCleared=true};
   ctx.clearReview=session=>{session.rounds=[];session._saveLock=true};
   const guard=script.indexOf('function requireWeighSource(');
   vm.runInContext(script.slice(guard,script.indexOf('function productionOrdersQuery(',guard)),ctx);
@@ -200,11 +201,37 @@ test('weighing requires both fields and the next completed-form reset clears the
   nodes.sourceProductCode.value='SP-01';
   assert.equal(ctx.requireWeighSource(),true);
   assert.deepEqual(focused,['order','product']);
+  ctx.saveSourceContext(ctx.readSourceFields());
   ctx.prepareNextCapture('',stations[0]);
+  assert.equal(nodes.sourceOrder.value,'LSX-01');
+  assert.equal(nodes.sourceProductCode.value,'SP-01');
+  assert.equal(productOptionsCleared,false);
+  assert.equal(ctx.requireWeighSource(),true);
+  const saved=JSON.parse(storage.get('rollQrScale.sourceContext.v1'));
+  assert.equal(saved.order,'LSX-01');
+  assert.equal(saved.productCode,'SP-01');
+});
+
+test('changing Date, Shift or Machine still clears old LSX and product code for the new filter',async()=>{
+  const {ctx,nodes,storage}=setup();
+  nodes.sourceOrder.value='LSX-01';
+  nodes.sourceProductCode={value:'SP-01'};
+  let clearedOptions=null,loadedOrder=null,recordsReloaded=false;
+  ctx.setSourceProductCodeOptions=codes=>{clearedOptions=codes};
+  ctx.loadProductionOrders=async(_date,order)=>{loadedOrder=order};
+  ctx.loadRecords=async()=>{recordsReloaded=true};
+  vm.runInContext(line('async function reloadProductionOrdersForFilters('),ctx);
+  await ctx.reloadProductionOrdersForFilters();
   assert.equal(nodes.sourceOrder.value,'');
   assert.equal(nodes.sourceProductCode.value,'');
-  assert.equal(ctx.requireWeighSource(),false);
+  assert.deepEqual(Array.from(clearedOptions),[]);
+  assert.equal(loadedOrder,'');
+  assert.equal(recordsReloaded,true);
   const saved=JSON.parse(storage.get('rollQrScale.sourceContext.v1'));
   assert.equal(saved.order,'');
   assert.equal(saved.productCode,'');
+});
+
+test('global Enter shortcut is blocked while warehouse push modal is open',()=>{
+  assert.match(script,/if\(\['listEditModal','nhapKhoModal','nhapKhoSummaryModal','rollBatchModal','weightAlertModal','recordImageModal','cameraSetupModal'\]\.some\(/);
 });
