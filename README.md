@@ -1,4 +1,8 @@
-# Trạm Cân QR — OCR local rc96
+# Trạm Cân QR — OCR local rc97
+
+Bản Windows **0.2.0-rc97** ghim khối **Thông tin chung** dưới thanh đầu trang
+khi cuộn Phiếu cân. **Lệnh sản xuất** và **Mã SP** giữ nguyên khi thao tác ở các
+ô cân bên dưới.
 
 Bản Windows **0.2.0-rc96** yêu cầu nhập hoặc chọn **Lệnh sản xuất** và **Mã SP**
 trước khi cân và lưu phiếu. Hai ô dùng chữ lớn, đậm và sẽ trống sau khi lưu
@@ -15,6 +19,7 @@ Vẫn cần đối chiếu cân thật khi đưa vào xưởng. Không gọi Gem
 - [Tải bộ cài từ kênh cập nhật GitHub](https://github.com/huybitvvt/tram-can-qr-render-pilot/releases/latest/download/TramCanQR-Setup.exe)
 - [Tải file cập nhật CAP-NHAT-BAN-MOI.cmd](https://github.com/huybitvvt/tram-can-qr-render-pilot/releases/latest/download/CAP-NHAT-BAN-MOI.cmd)
 - [Hướng dẫn máy khách](packaging/HUONG-DAN-KHACH-HANG.md)
+- [Ghi chú rc97](docs/release-notes-0.2.0-rc97.md)
 - [Ghi chú rc95 và giới hạn kiểm chứng](docs/release-notes-0.2.0-rc95.md)
 
 Camera đọc liên tục và hiện số; **Space lấy ngay số ổn định vào ô cân được chọn**,

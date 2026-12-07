@@ -109,6 +109,7 @@ def main():
                 ('rc93', project / 'packaging/CAP-NHAT-BAN-MOI.cmd', '0.2.0-rc93'),
                 ('rc94', project / 'packaging/CAP-NHAT-BAN-MOI.cmd', '0.2.0-rc94'),
                 ('rc95', project / 'packaging/CAP-NHAT-BAN-MOI.cmd', '0.2.0-rc95'),
+                ('rc96', project / 'packaging/CAP-NHAT-BAN-MOI.cmd', '0.2.0-rc96'),
                 ("current", project / "packaging/CAP-NHAT-BAN-MOI.cmd", "0.2.0-rc79")):
             for bad_hash in (False, True):
                 root = base / f"{label}-{bad_hash}"

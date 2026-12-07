@@ -168,6 +168,19 @@ test('opening a new page keeps the saved shift and machine and asks for fresh we
   assert.equal(source.productCode,'');
 });
 
+test('persisting source data from a weighing action keeps the inputs as displayed',()=>{
+  const {ctx,nodes,storage}=setup();
+  nodes.sourceOrder.value='LSX 01 ';
+  nodes.sourceProductCode={value:'SP 01 '};
+  vm.runInContext(line('function persistSourceFromFields('),ctx);
+  ctx.persistSourceFromFields();
+  assert.equal(nodes.sourceOrder.value,'LSX 01 ');
+  assert.equal(nodes.sourceProductCode.value,'SP 01 ');
+  const saved=JSON.parse(storage.get('rollQrScale.sourceContext.v1'));
+  assert.equal(saved.order,'LSX 01');
+  assert.equal(saved.productCode,'SP 01');
+});
+
 test('weighing requires both fields and the next completed-form reset clears them',()=>{
   const {ctx,nodes,stations,storage}=setup();
   const focused=[];

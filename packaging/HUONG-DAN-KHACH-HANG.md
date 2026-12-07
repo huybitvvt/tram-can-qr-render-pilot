@@ -1,6 +1,8 @@
-# Trạm Cân QR — rc96
+# Trạm Cân QR — rc97
 
 Ở mục **Phiếu cân**, nhập hoặc chọn **Lệnh sản xuất** và **Mã SP** trước khi cân.
+Khối **Thông tin chung** được ghim dưới thanh đầu trang khi cuộn. Hai ô nhập giữ
+giá trị khi thao tác ở các ô cân bên dưới.
 Khi lưu xong phiếu, hai ô sẽ trống để nhập cho phiếu tiếp theo.
 
 rc95 giữ nguyên bộ hậu kiểm chữ số LED `led-glyph-v2` của rc94 (xử lý `7 → 2` và
@@ -18,7 +20,7 @@ Mở camera là ứng dụng tự đọc **live liên tục**. Khi hiện **ỔN
 
 Đóng ứng dụng, bấm **Cập nhật Trạm Cân QR** hoặc tải bộ cài từ GitHub Release
 và cài đè. Mở lại ứng dụng và nhấn **Ctrl+F5** trên trang đang mở. Phiên bản
-hiển thị với bộ cài này là **0.2.0-rc96**. Dữ liệu, ảnh, cấu hình và mã trạm được giữ nguyên.
+hiển thị với bộ cài này là **0.2.0-rc97**. Dữ liệu, ảnh, cấu hình và mã trạm được giữ nguyên.
 Nếu nhận sai hoặc không ra số, bấm **Xuất ảnh + OCR** rồi gửi tệp JSON cho
 người hỗ trợ. Tệp chứa đúng ảnh camera và kết quả, không tự ghi phiếu cân.
 

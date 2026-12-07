@@ -60,8 +60,9 @@ body.workflow-list #captureWorkflowCard{padding-bottom:10px}body.workflow-list #
 /* ===== Dashboard redesign (mockup) ===== */
 :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--primary:#e11d2e;--primary-dark:#be123c;--green:#16a34a;--red:#dc2626;--amber:#d97706;--bg:#f3f4f6;--surface:#ffffff;--navy:#111827;--soft:#f9fafb;--font:"Segoe UI",Roboto,system-ui,sans-serif}
 body{background:var(--bg);color:var(--ink)}
+:root{--top-bar-height:58px}
 .top{position:sticky;top:0;z-index:50;background:#fff;color:var(--navy);padding:0 20px;border-bottom:1px solid var(--line);box-shadow:0 1px 0 #fff,0 8px 24px #1118270a}
-.top-inner{min-height:58px;width:100%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.top-inner{min-height:var(--top-bar-height);width:100%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:14px;min-width:0}
 .brand-mark{display:none}
 .brand-title{margin:0;color:var(--navy);font-size:18px;font-weight:800;letter-spacing:0}
@@ -201,6 +202,14 @@ button.save:hover:not(:disabled){background:var(--primary-dark);border-color:var
     border-radius: 12px;
     padding: 16px;
     box-shadow: 0 4px 12px #1515170a;
+}
+@media screen and (min-height:620px){
+  #captureLayout:not(.inventory-mode) .capture-right{align-self:stretch}
+  #captureLayout:not(.inventory-mode) .weigh-source-card{
+    position:sticky;
+    top:calc(var(--top-bar-height) + 9px);
+    z-index:20;
+  }
 }
 .card-header-ui {
     display: flex;
@@ -677,7 +686,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   </div>
   <div class="capture-right">
   
-  <div class="right-card">
+   <div class="right-card weigh-source-card">
    <div class="card-header-ui">
     <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><circle cx="12" cy="12" r="3"></circle></svg>
     <span>Thông tin chung</span>
@@ -1108,7 +1117,7 @@ function bindSourceComboboxes(){
     $('sourceProductCode').value='';
     setSourceProductCodeOptions(SOURCE_PRODUCT_CODES_BY_ORDER[sanitizeOrder(input.value)]||[]);
    }
-   persistSourceFromFields();renderControls();renderSourceCombo(kind,true,input.value);
+   persistSourceFromFields();if(kind==='product')updateSourceProductNameHint();renderControls();renderSourceCombo(kind,true,input.value);
   });
   input.addEventListener('keydown',event=>sourceComboKeydown(kind,event));
   input.addEventListener('blur',event=>{if(!input.closest(field)?.contains(event.relatedTarget))closeSourceCombo(kind)});
@@ -1123,11 +1132,11 @@ function fillRecordsFilterFields(value=sourceContext){const dateEl=$('recordsFil
 function fillSourceFields(value=sourceContext,updateRecordsFilters=true){$('sourceDate').value=value.date||todayLocalDate();$('sourceShift').value=pickListed(value.shift,SOURCE_SHIFTS,FALLBACK_SHIFTS[0]);$('sourceMachine').value=sanitizeMachine(value.machine)||FALLBACK_MACHINES[0];selectSourceOrder(value.order);if($('sourceProductCode'))$('sourceProductCode').value=String(value.productCode||'').trim();updateSourceProductNameHint();$('biWeight').value=String(normalizeBiWeight(value.bi));if($('rollBatchSize')){$('rollBatchSize').max=String(rollBatchMachineLimit(value));$('rollBatchSize').value=String(rollBatchSize(value))}if(updateRecordsFilters)fillRecordsFilterFields(value)}
 function readRecordsFilterFields(){const shiftRaw=String($('recordsFilterShift')?.value||'').trim();return{date:$('recordsFilterDate')?.value||todayLocalDate(),shift:shiftRaw?pickListed(shiftRaw,SOURCE_SHIFTS,FALLBACK_SHIFTS[0]):'',machine:sanitizeMachine($('recordsFilterMachine')?.value)||FALLBACK_MACHINES[0],order:sanitizeOrder($('recordsFilterOrder')?.value||''),bi:sourceContext.bi}}
 async function applyRecordsFilters(){await loadRecords();const notice=$('productionRecordsStatus');const productCode=String($('recordsFilterProductCode')&&$('recordsFilterProductCode').value||'').trim();const syncLabel=$('recordsFilterSync')&&$('recordsFilterSync').selectedOptions[0]?$('recordsFilterSync').selectedOptions[0].textContent:'';const khoLabel=$('recordsFilterNhapKho')&&$('recordsFilterNhapKho').selectedOptions[0]?$('recordsFilterNhapKho').selectedOptions[0].textContent:'';const sync=String($('recordsFilterSync')&&$('recordsFilterSync').value||'').trim();const kho=String($('recordsFilterNhapKho')&&$('recordsFilterNhapKho').value||'').trim();if(notice){notice.hidden=false;status(notice,'Đã lọc theo '+sourceLabel(readRecordsFilterFields())+(productCode?' · mã '+productCode:'')+(sync?' · Supabase '+syncLabel:'')+(kho?' · Đẩy kho '+khoLabel:'')+'.','ok')}}
-function saveSourceContext(value,updateRecordsFilters=true){sourceContext={date:value.date||todayLocalDate(),shift:pickListed(value.shift,SOURCE_SHIFTS,FALLBACK_SHIFTS[0]),machine:sanitizeMachine(value.machine)||FALLBACK_MACHINES[0],order:sanitizeOrder(value.order),productCode:String(value.productCode||'').trim().slice(0,80),bi:normalizeBiWeight(value.bi)};try{localStorage.setItem(SOURCE_CONTEXT_KEY,JSON.stringify(sourceContext));if(activeSourceStationKey){stationSourceContexts[activeSourceStationKey]={date:sourceContext.date,shift:sourceContext.shift,machine:sourceContext.machine,order:sourceContext.order,productCode:sourceContext.productCode,configuredMachine:sanitizeMachine(current()&&current().machineId)};localStorage.setItem(SOURCE_STATION_CONTEXT_KEY,JSON.stringify(stationSourceContexts))}}catch{}fillSourceFields(sourceContext,updateRecordsFilters)}
+function saveSourceContext(value,{updateRecordsFilters=true,updateSourceFields=true}={}){sourceContext={date:value.date||todayLocalDate(),shift:pickListed(value.shift,SOURCE_SHIFTS,FALLBACK_SHIFTS[0]),machine:sanitizeMachine(value.machine)||FALLBACK_MACHINES[0],order:sanitizeOrder(value.order),productCode:String(value.productCode||'').trim().slice(0,80),bi:normalizeBiWeight(value.bi)};try{localStorage.setItem(SOURCE_CONTEXT_KEY,JSON.stringify(sourceContext));if(activeSourceStationKey){stationSourceContexts[activeSourceStationKey]={date:sourceContext.date,shift:sourceContext.shift,machine:sourceContext.machine,order:sourceContext.order,productCode:sourceContext.productCode,configuredMachine:sanitizeMachine(current()&&current().machineId)};localStorage.setItem(SOURCE_STATION_CONTEXT_KEY,JSON.stringify(stationSourceContexts))}}catch{}if(updateSourceFields)fillSourceFields(sourceContext,updateRecordsFilters);else if(updateRecordsFilters)fillRecordsFilterFields(sourceContext)}
 function stationSourceKey(session){return session?String(session.stationId||'')+'|'+String(session.cameraId||''):''}
 function lockSourceMachine(session=current()){const input=$('sourceMachine'),machine=sanitizeMachine(session&&session.machineId),key=stationSourceKey(session);if(!key){input.disabled=false;return false}if(key!==activeSourceStationKey){if(activeSourceStationKey){const previous=readSourceFields(),stored=stationSourceContexts[activeSourceStationKey]||{};stationSourceContexts[activeSourceStationKey]={...stored,date:previous.date,shift:previous.shift,machine:previous.machine,order:previous.order,productCode:previous.productCode}}const saved=stationSourceContexts[key],fields=readSourceFields(),configChanged=Boolean(saved&&saved.configuredMachine&&saved.configuredMachine!==machine&&sanitizeMachine(saved.machine)===saved.configuredMachine),samePeriod=Boolean(saved&&saved.date===fields.date&&saved.shift===fields.shift);activeSourceStationKey=key;saveSourceContext({...fields,machine:configChanged?machine:(sanitizeMachine(saved&&saved.machine)||machine||FALLBACK_MACHINES[0]),order:saved&&!configChanged&&samePeriod?sanitizeOrder(saved.order):'',productCode:saved&&!configChanged&&samePeriod?saved.productCode:''});if(machine&&!SOURCE_MACHINES.includes(machine))setSourceMachineOptions([...SOURCE_MACHINES,machine],input.value);input.disabled=false;return true}if(machine&&!SOURCE_MACHINES.includes(machine))setSourceMachineOptions([...SOURCE_MACHINES,machine],input.value||machine);if(!sanitizeMachine(input.value)&&machine)input.value=machine;input.disabled=false;return false}
 function sourceLabel(value=sourceContext){return value.date+' · '+(value.shift||'mọi ca')+' · '+value.machine+(value.order?' · '+value.order:'')+' · Bì '+normalizeBiWeight(value.bi)}
-function persistSourceFromFields(){saveSourceContext(readSourceFields())}
+function persistSourceFromFields(){saveSourceContext(readSourceFields(),{updateSourceFields:false})}
 function requireWeighSource(){
  const fields=readSourceFields();
  const missingOrder=!fields.order;
@@ -1446,7 +1455,7 @@ function updateBoxes(session=current()){if(!session)return;const geometry=mediaG
 function clearReview(session){session.eventId=null;session.analysisId=null;session.frameSha256=null;session.capturedImage=null;session.productImage=null;session.lastAnalysis=null;session.coreAnalysis=null;session.productAnalysis=null;session.analyzingKind=null;session.qr='';session.weight='';session.productWeight='';session.analyzedWeight=null;session.analyzedRaw='';session.productAnalyzedWeight=null;session.productAnalyzedRaw='';session.rounds=[];session.selectedSlot={kind:'core',round:0};ensureRounds(session);session.roi=session.configuredRoi;session.qrRoi=null;session.hydratedPending=false;showPostCaptureSource(session,nextCaptureStep(session));if(session===current())renderEvidence(session);session.setState(session.stream?'live':'idle',session.stream?'LIVE · sẵn sàng chụp':'Đang chờ ảnh/camera')}
 function prepareNextCapture(qrCode,session=current()){
  if(session===current()){
-  saveSourceContext({...readSourceFields(),order:'',productCode:''},false);
+  saveSourceContext({...readSourceFields(),order:'',productCode:''},{updateRecordsFilters:false});
   setSourceProductCodeOptions([]);
  }else{
   const stored=stationSourceContexts[stationSourceKey(session)];
