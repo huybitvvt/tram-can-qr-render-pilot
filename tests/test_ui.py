@@ -2746,13 +2746,14 @@ def test_ui_records_table_shows_bi_and_nvl_weights() -> None:
     assert 'id="sourceOrderMenu"' in TEST_UI_HTML
     assert 'id="sourceOrderToggle"' in TEST_UI_HTML
     assert "source-order-combo" in TEST_UI_HTML
-    assert "Gõ hoặc chọn LSX" in TEST_UI_HTML
+    assert 'required placeholder="Nhập hoặc chọn LSX"' in TEST_UI_HTML
     assert "function toggleSourceOrderMenu(" in TEST_UI_HTML
     assert "function filteredSourceOrders(" in TEST_UI_HTML
     assert 'id="sourceOrderSelect"' not in TEST_UI_HTML
     assert 'id="sourceProductCode"' in TEST_UI_HTML
     assert 'id="sourceProductCodeMenu"' in TEST_UI_HTML
     assert 'id="sourceProductCodeToggle"' in TEST_UI_HTML
+    assert 'required placeholder="Nhập hoặc chọn Mã SP"' in TEST_UI_HTML
     assert "function setSourceProductCodeOptions(" in TEST_UI_HTML
     assert "function applyProductCodesFromOrders(" in TEST_UI_HTML
     assert 'id="sourceProductName"' in TEST_UI_HTML
@@ -2766,7 +2767,7 @@ def test_ui_records_table_shows_bi_and_nvl_weights() -> None:
     assert "params.set('shift'" in TEST_UI_HTML
     assert "params.set('machine'" in TEST_UI_HTML
     assert "reloadProductionOrdersForFilters" in TEST_UI_HTML
-    assert "$('sourceDate').addEventListener('change'" in TEST_UI_HTML
+    assert "['sourceDate','sourceShift','sourceMachine'].forEach" in TEST_UI_HTML
     assert 'id="biWeight"' in TEST_UI_HTML
     assert 'value="0.16"' in TEST_UI_HTML
     assert "Lệnh sản xuất" in TEST_UI_HTML

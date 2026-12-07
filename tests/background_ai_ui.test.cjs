@@ -18,7 +18,7 @@ function setup({photoFailure=false,count=2}={}){
  const session={state:'review',roundCount:count,rounds:[],selectedSlot:{kind:'core',round:0},unit:'kg',stationId:'station-01',cameraId:'camera-01',preview:{},setState(state){this.state=state}};
  const sourceContext={date:'2026-10-10',shift:'12C1',machine:'Máy 1',order:'LSX-1'};
  const ctx=vm.createContext({
-  current:()=>session,persistSourceFromFields(){},ensureRounds:()=>session.rounds,sessionRoundCount:()=>session.roundCount,nextCoreRound:()=>0,nextProductRound:()=>0,
+  current:()=>session,requireWeighSource:()=>true,persistSourceFromFields(){},ensureRounds:()=>session.rounds,sessionRoundCount:()=>session.roundCount,nextCoreRound:()=>0,nextProductRound:()=>0,
   renderControls(){},renderEvidence(){},status:(node,message,tone)=>{node.textContent=message;node.className=tone;messages.push(message)},captureStatus:{},
   captureVideo:()=>null,drawQrSession:()=> 'photo-'+(++image),decodeClientQr:async()=>'',newEventId:()=> 'id-'+(++id),captureWeightBurst:async()=>[],showPreview(){},
   weightKindLabel:kind=>kind==='product'?'cân sản phẩm':'cân lõi',weighSlotLabel:(kind,index)=>kind+' '+index,

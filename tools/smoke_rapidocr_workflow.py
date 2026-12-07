@@ -123,6 +123,8 @@ def main():
             page.goto(base)
             page.wait_for_selector('#localOcrControls')
             assert page.get_by_text('Chọn vùng số cân',exact=True).count()==1
+            assert page.locator('#sourceOrder').input_value() == ''
+            assert page.locator('#sourceProductCode').input_value() == ''
             # Canvas stream drives the same HTML video and OCR as a live camera.
             page.evaluate('''async image=>{
                 const session=current();session.stop();const canvas=document.createElement('canvas');
@@ -134,6 +136,8 @@ def main():
                 sourceContext={...sourceContext,machine:'MÁY BAO BÌ 5',order:'TEST-LOCAL',shift:'HC1'};
                 $('sourceMachine').value=sourceContext.machine;selectSourceOrder('TEST-LOCAL');
             }''', image)
+            page.locator('#sourceProductCode').fill('OFFLINE')
+            page.locator('#sourceProductCode').blur()
             if args.counter:
                 from smoke_roll_counter import verify_counter
                 summary = verify_counter(page, base, root, args.out, project, image)
@@ -243,6 +247,9 @@ def main():
             with sqlite3.connect(root/'data'/'measurements.db') as db:
                 assert db.execute('SELECT weight FROM measurements WHERE event_id=?',(saved_event,)).fetchone()==(.5,)
                 assert db.execute('SELECT product_weight FROM measurements WHERE event_id=?',(saved_event,)).fetchone()==(args.expect,)
+            expected_order, expected_product = ('TEST-LOCAL', 'OFFLINE') if args.next_image else ('', '')
+            assert page.locator('#sourceOrder').input_value() == expected_order
+            assert page.locator('#sourceProductCode').input_value() == expected_product
             # Background production-order requests may already be in flight;
             # capture/save must never issue a remote measurement lookup.
             assert not [path for path in remote_calls[cloud_before_save:] if 'can_tu_dong' in path], remote_calls

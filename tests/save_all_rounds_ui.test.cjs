@@ -18,7 +18,7 @@ function setup(saveRoundEvidence){
  ]};
  const messages=[];
  const ctx=vm.createContext({
-  current:()=>session,persistEditor(){},renderControls(){},status:(_node,message)=>messages.push(message),captureStatus:{},console,newEventId:()=>'event-new',
+  current:()=>session,requireWeighSource:()=>true,persistEditor(){},renderControls(){},status:(_node,message)=>messages.push(message),captureStatus:{},console,newEventId:()=>'event-new',
   MAX_WEIGH_ROUNDS:4,DEFAULT_WEIGH_ROUNDS:2,selectedRoundCount:()=>session.roundCount,
   syncSessionAliases(){},nextCaptureStep:()=>({kind:'core',round:0}),renderEvidence(){},syncCaptureProductCodes(){},
   roundHasDuplicateQr:()=>false,roundQualityReady:()=>true,roundOverWeightLimit:()=>false,

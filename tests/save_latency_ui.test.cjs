@@ -10,7 +10,7 @@ function setup(){
  const nodes={saveBtn:{disabled:false},autoAdvance:{checked:false}};
  let freshId=0;
  const ctx=vm.createContext({current:()=>session,stations:[session],$:id=>nodes[id]??={},newEventId:()=>`fresh-${++freshId}`,
-  persistEditor(){},persistSourceFromFields(){},sessionOverWeightLimit:()=>false,
+  persistEditor(){},requireWeighSource:()=>true,persistSourceFromFields(){},sessionOverWeightLimit:()=>false,
   savableRoundIndexes:()=>[0,1],sourceContext:{order:'LSX'},sessionRoundCount:()=>2,
   roundCode:(s,i)=>s.rounds[i].qr,qrDuplicateMessage:()=>'',roundQrId:i=>'qr'+i,
   verifyQrAgainstServer:async(code,s,index)=>{calls.push('verify'+index);return checks[index].promise},

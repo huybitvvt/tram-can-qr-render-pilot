@@ -1,5 +1,5 @@
 #define MyAppName "Tram Can QR"
-#define MyAppVersion "0.2.0-rc95"
+#define MyAppVersion "0.2.0-rc96"
 #define MyAppExeName "TramCanQR.exe"
 
 [Setup]

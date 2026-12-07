@@ -137,3 +137,61 @@ test('an order response cannot overwrite a manual edit made while loading',async
   assert.equal(nodes.sourceOrder.value,'LSX-GO-TAY');
   assert.equal(JSON.parse(storage.get('rollQrScale.sourceContext.v1')).order,'LSX-GO-TAY');
 });
+
+test('a single LSX or product suggestion leaves the required input blank',()=>{
+  const {ctx,nodes}=setup();
+  nodes.sourceProductCode={value:''};
+  ctx.closeSourceProductCodeMenu=()=>{};
+  const start=script.indexOf('let SOURCE_PRODUCT_CODES=');
+  vm.runInContext(script.slice(start,script.indexOf('const SOURCE_COMBO_ACTIVE=',start)),ctx);
+  assert.equal(ctx.setSourceOrderOptions(['LSX-01']).length,1);
+  assert.equal(ctx.setSourceProductCodeOptions(['SP-01']).length,1);
+  assert.equal(nodes.sourceOrder.value,'');
+  assert.equal(nodes.sourceProductCode.value,'');
+  nodes.sourceOrder.value='LSX-TAY';
+  nodes.sourceProductCode.value='SP-TAY';
+  ctx.setSourceOrderOptions(['LSX-01']);
+  ctx.setSourceProductCodeOptions(['SP-01']);
+  assert.equal(nodes.sourceOrder.value,'LSX-TAY');
+  assert.equal(nodes.sourceProductCode.value,'SP-TAY');
+});
+
+test('opening a new page keeps the saved shift and machine and asks for fresh weighing codes',()=>{
+  const {ctx,storage}=setup();
+  ctx.DEFAULT_BI_WEIGHT=0.16;
+  storage.set('rollQrScale.sourceContext.v1',JSON.stringify({date:'2026-09-23',shift:'12C1',machine:'Máy 1',order:'LSX-CŨ',productCode:'SP-CŨ',bi:0.16}));
+  vm.runInContext(line('function loadSourceContext('),ctx);
+  const source=ctx.loadSourceContext();
+  assert.equal(source.shift,'12C1');
+  assert.equal(source.machine,'Máy 1');
+  assert.equal(source.order,'');
+  assert.equal(source.productCode,'');
+});
+
+test('weighing requires both fields and the next completed-form reset clears them',()=>{
+  const {ctx,nodes,stations,storage}=setup();
+  const focused=[];
+  nodes.sourceOrder.focus=()=>focused.push('order');
+  nodes.sourceProductCode={value:'',focus:()=>focused.push('product')};
+  ctx.status=()=>{};
+  ctx.captureStatus={};
+  ctx.setSourceProductCodeOptions=()=>{};
+  ctx.clearReview=session=>{session.rounds=[];session._saveLock=true};
+  const guard=script.indexOf('function requireWeighSource(');
+  vm.runInContext(script.slice(guard,script.indexOf('function productionOrdersQuery(',guard)),ctx);
+  const reset=script.indexOf('function prepareNextCapture(qrCode,session=');
+  vm.runInContext(script.slice(reset,script.indexOf('async function capturePhotoOnly(',reset)),ctx);
+  assert.equal(ctx.requireWeighSource(),false);
+  nodes.sourceOrder.value='LSX-01';
+  assert.equal(ctx.requireWeighSource(),false);
+  nodes.sourceProductCode.value='SP-01';
+  assert.equal(ctx.requireWeighSource(),true);
+  assert.deepEqual(focused,['order','product']);
+  ctx.prepareNextCapture('',stations[0]);
+  assert.equal(nodes.sourceOrder.value,'');
+  assert.equal(nodes.sourceProductCode.value,'');
+  assert.equal(ctx.requireWeighSource(),false);
+  const saved=JSON.parse(storage.get('rollQrScale.sourceContext.v1'));
+  assert.equal(saved.order,'');
+  assert.equal(saved.productCode,'');
+});
